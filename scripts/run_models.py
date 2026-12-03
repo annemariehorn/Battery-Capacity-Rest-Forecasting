@@ -2,7 +2,8 @@
 
 Ridge is tuned on B0005-B0007 (scripts/tune_ridge.py; docs/decisions.md).
 "ridge" uses log rest hours (final); "ridge_raw_rest" is the first version,
-kept so both B0018 results are reported. Boosted trees are still UNTUNED.
+kept so both B0018 results are reported. Boosted trees are tuned the same way
+(scripts/tune_trees.py): depth 1, 200 trees, learning rate 0.1.
 
 Usage:  python scripts/run_models.py                # held-out B0018
         python scripts/run_models.py --all-holdouts # also hold out each other battery
@@ -49,5 +50,5 @@ pooled["rmse_change_vs_capacity_only_pct"] = [
 ]
 
 pd.set_option("display.width", 140)
-print("Pooled over origins (horizons 20-50, mAh). Ridge tuned; boosted trees UNTUNED:")
+print("Pooled over origins (horizons 20-50, mAh). Ridge and boosted trees tuned on B0005-B0007:")
 print(pooled.round(1).to_string(index=False))
