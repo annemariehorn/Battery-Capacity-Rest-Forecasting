@@ -52,7 +52,7 @@ src/battery_forecast/
   data.py               build/load the per-discharge table, rest-time estimates
   forecasting.py        forecast examples, hold-out splits, scoring
   baselines.py          persistence, linear trend, exponential trend
-  models.py             ridge regression (tuned) and boosted trees (untuned starting point)
+  models.py             ridge regression and boosted trees (both tuned on B0005-B0007)
   uncertainty.py        paired block bootstraps for comparing settings
   plotting.py           report figures
 scripts/                runnable steps (see below)
@@ -79,19 +79,22 @@ python scripts/build_table.py              # 1. per-discharge table  -> data/pro
 python scripts/make_figures.py             # 2. Figures 1-2          -> outputs/figures/
 python scripts/run_baselines.py            # 3. baselines on B0018   -> outputs/results/
 python scripts/tune_ridge.py               # 4. choose ridge settings on B0005-B0007 (slow, ~1-2 min)
-python scripts/run_models.py               # 5. ridge (tuned) + boosted trees (untuned) on B0018
+python scripts/tune_trees.py               # 4b. choose tree settings on B0005-B0007 (slow, ~15 min; resumable)
+python scripts/run_models.py               # 5. ridge + boosted trees (both tuned) on B0018
 python scripts/run_models.py --all-holdouts  #   + robustness: hold out each battery
 python scripts/bootstrap_comparisons.py    # 6. 95% intervals: does rest information help?
 python scripts/make_ridge_figure.py        # 7. ridge forecasts with/without future rest
+python scripts/make_trees_figure.py        # 7b. tree forecasts with/without future rest
+python scripts/make_tuning_figure.py       # 7c. tree tuning figure (needs step 4b's scores)
 python scripts/ridge_robustness.py         # 8. robustness: other batteries, origins, horizons (~2 min)
 python scripts/rest_duration_sensitivity.py  # 9. assumed impedance-test length 0/15/32 min
 python -m pytest                           # tests
 ```
 
-Or, with `make`: `make all` (steps 1–3 and 5–7), `make checks` (steps 4, 8 and 9; slower)
+Or, with `make`: `make all` (steps 1–3 and 5–7), `make checks` (steps 4, 4b, 8 and 9; slower)
 and `make test`.
 
-## Current results (as of Nov 26)
+## Current results (ridge as of Nov 26; boosted trees as of Dec 3)
 
 RMSE (mAh) on B0018, horizons 20–50, pooled over origins 30, 45 and 60.
 
@@ -102,7 +105,8 @@ RMSE (mAh) on B0018, horizons 20–50, pooled over origins 30, 45 and 60.
 | Exponential trend (last 20 measurements) | 87.4 | | |
 | Ridge, raw rest hours (initial specification) | 35.5 | 35.5 | 36.7 |
 | **Ridge, log rest hours (refinement)** | **34.7** | 33.5 | **25.1** |
-| Boosted trees, **untuned** | 44.4 | 43.7 | 31.6 |
+| Boosted trees, untuned (initial: depth 2, 300 trees, rate 0.05) | 44.4 | 43.7 | 31.6 |
+| **Boosted trees, tuned (depth 1, 200 trees, rate 0.1)** | **36.6** | 39.5 | **33.8** |
 
 Improvement for ridge with log rest hours, with two approximate 95% bootstrap sensitivity intervals
 (`scripts/bootstrap_comparisons.py`, block length 10):
@@ -119,6 +123,20 @@ guaranteed to be conservative. Its lower end moves between about −6% and +6% w
 (5–15). The comparison is favoured in about 97% of resamples, which is not the probability that
 the improvement is real; its size is uncertain with one independent test battery.
 
+Improvement for tuned boosted trees, same intervals (block length 10):
+
+| Comparison | Reduction | Within-origin interval | Target-block interval* |
+|---|---|---|---|
+| Past rest vs capacity only | −7.9% (worse) | −20.1 to −3.1% | −22.5 to −0.1% |
+| Future rest vs capacity only | 7.6% | −37.9 to 36.5% | −33.7 to 29.6% |
+| Future rest vs past rest | 14.4% | −15.8 to 38.1% | −11.5 to 31.1% |
+
+Tuning lowered the capacity-only trees from 44.4 to 36.6 mAh but left the future-rest trees
+near where they were (31.6 untuned, 33.8 tuned), so the apparent 28.8% gain from future rest
+in the untuned trees shrinks to 7.6%, below the 10% hypothesis threshold, with intervals
+that include zero. The target-block interval ends move by up to about 7 percentage points
+with block length (5-15).
+
 Rest-duration sensitivity (`scripts/rest_duration_sensitivity.py`): rest times are upper
 bounds because impedance-test durations were not recorded. The primary result uses those
 original estimates (0 minutes). As scenarios, each test is assumed to last 15 or 32 minutes,
@@ -133,8 +151,9 @@ B0005–B0007 as the test battery (8–19%), at 9 of 13 origins from 20 to 80 on
 at one, origin 65), and for every horizon window (28–56%).
 
 Ridge settings were chosen on B0005–B0007 only (`docs/decisions.md`). B0018 was scored
-first with raw rest hours and then with log rest hours; both are reported. Boosted trees
-are not results to report until tuned the same way.
+first with raw rest hours and then with log rest hours; both are reported. Boosted-tree
+settings were chosen the same way (`scripts/tune_trees.py`, `docs/decisions.md`) and B0018
+was then scored once with them; the untuned first result is kept in the table for comparison.
 
 ## Key dates
 

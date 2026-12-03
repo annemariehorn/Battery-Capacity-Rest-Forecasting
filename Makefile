@@ -1,8 +1,8 @@
 PY ?= python
 
-.PHONY: all checks table figures baselines models bootstrap ridge-figure tune test clean
+.PHONY: all checks table figures baselines models bootstrap ridge-figure trees-figure tuning-figure tune tune-trees test clean
 
-all: table figures baselines models bootstrap ridge-figure
+all: table figures baselines models bootstrap ridge-figure trees-figure
 
 table:
 	$(PY) scripts/build_table.py
@@ -22,11 +22,20 @@ bootstrap: models
 ridge-figure: models
 	$(PY) scripts/make_ridge_figure.py
 
+trees-figure: models
+	$(PY) scripts/make_trees_figure.py
+
+tuning-figure: tune-trees
+	$(PY) scripts/make_tuning_figure.py
+
 tune: table
 	$(PY) scripts/tune_ridge.py
 
-# Slower checks behind the ridge result: tuning, robustness, rest-duration sensitivity.
-checks: tune
+tune-trees: table
+	$(PY) scripts/tune_trees.py
+
+# Slower checks behind the results: tuning, robustness, rest-duration sensitivity.
+checks: tune tune-trees
 	$(PY) scripts/ridge_robustness.py
 	$(PY) scripts/rest_duration_sensitivity.py
 
