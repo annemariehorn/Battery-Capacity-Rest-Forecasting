@@ -1,11 +1,10 @@
 """Learned forecasting models: ridge regression and boosted trees.
 
 Ridge is TUNED (scripts/tune_ridge.py; docs/decisions.md): log rest hours,
-alpha = 1000. Boosted trees are still an UNTUNED starting point. To tune:
-  1. choose settings (tree depth, number of trees, learning rate) by holding
-     out each of B0005-B0007 in turn -- never by looking at B0018;
-  2. keep the three information settings identical except for rest features;
-  3. record final settings and the reason for them in docs/decisions.md.
+alpha = 1000. Boosted trees are TUNED (scripts/tune_trees.py; docs/decisions.md):
+max_depth = 1, n_estimators = 200, learning_rate = 0.1, chosen by holding out each
+of B0005-B0007 in turn (never by looking at B0018), with one setting shared by all
+three information settings so they differ only in rest features.
 
 Owners: ridge -- Annemarie; boosted trees -- Emi (see CONTRIBUTING.md).
 
@@ -60,9 +59,14 @@ def make_ridge_raw_rest(alpha=3000):
 
 
 def make_boosted_trees(
-    max_depth=2, n_estimators=300, learning_rate=0.05, random_state=RANDOM_STATE
+    max_depth=1, n_estimators=200, learning_rate=0.1, random_state=RANDOM_STATE
 ):
-    """Gradient-boosted trees. Keep trees shallow: only three training batteries."""
+    """Gradient-boosted trees. Keep trees shallow: only three training batteries.
+
+    Final choice (docs/decisions.md): depth 1, 200 trees, learning rate 0.1, from
+    scripts/tune_trees.py (B0005-B0007 only). The original untuned starting point was
+    depth 2, 300 trees, learning rate 0.05 (first B0018 result, Nov 26).
+    """
     return GradientBoostingRegressor(
         max_depth=max_depth,
         n_estimators=n_estimators,
