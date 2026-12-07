@@ -6,7 +6,7 @@
 |---|---|---|---|
 | **Annemarie** | Ridge regression in all three settings; bootstrap intervals (`uncertainty.py`); rest-duration check — **all done** | Ridge 100-measurement forecasts for end of life (lower priority); extra signals (lower priority) | Bootstrap is ready: `scripts/bootstrap_comparisons.py` covers every model |
 | **Emi** | Boosted trees in all three settings | Same extra signals added to boosted trees; tree 100-measurement forecasts for end of life | Tune trees on B0005–B0007 the same way as ridge (copy `scripts/tune_ridge.py`) |
-| **Andrew** | Baselines (`baselines.py`, done; check trend window) | How long post-rest gains last; end-of-life prediction from the models' 100-measurement forecasts | Post-rest analysis, which informs the rest features |
+| **Andrew** | Baselines and trend-window comparison complete | Post-rest recovery duration and end-of-life forecasts complete | See [Andrew’s results](docs/andrew-results.md) for methods, figures, and results |
 
 Everyone reads over one other person's code before each deliverable, and everyone
 should be able to explain the whole project.
