@@ -71,6 +71,45 @@ def plot_rest_vs_capacity_change(table, path, fontsize=12):
     _save(fig, path)
 
 
+REPORT_COLORS = {"B0005": "#4C78A8", "B0006": "#72B7B2", "B0007": "#9D7BB8", "B0018": "#E4572E"}
+
+
+def plot_data_overview(table, path, long_rest_h=10, fontsize=8):
+    """Report Figure 1, drawn at print size (6.5 x 2.6 in): (a) capacity of every
+    battery with long rests marked; (b) change in capacity against the rest before it."""
+    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(6.5, 2.6), constrained_layout=True,
+                                     gridspec_kw={"width_ratios": [1.15, 1]})
+    for battery in BATTERIES:
+        g = table[table["battery_id"] == battery]
+        color = REPORT_COLORS.get(battery)
+        ax_a.plot(g["discharge_cycle"], g["capacity_ah"], color=color, linewidth=1.1,
+                  label=battery + (" (test)" if battery == "B0018" else ""))
+        long = g[g["rest_time_upper_bound_h"] > long_rest_h]
+        ax_a.scatter(long["discharge_cycle"], long["capacity_ah"], marker="^", s=12,
+                     color="#191919", zorder=3,
+                     label=f"After a rest > {long_rest_h} h" if battery == BATTERIES[-1] else None)
+        d = g.dropna(subset=["rest_time_upper_bound_h", "capacity_change_mah"])
+        ax_b.scatter(d["rest_time_upper_bound_h"], d["capacity_change_mah"], s=7,
+                     alpha=0.7, color=color, linewidths=0)
+    ax_a.axhline(EOL_THRESHOLD_AH, color="#666666", linestyle="--", linewidth=0.9)
+    ax_a.text(2, EOL_THRESHOLD_AH - 0.012, f"end of life: {EOL_THRESHOLD_AH} Ah", va="top",
+              fontsize=fontsize - 1, color="#666666")
+    ax_a.set(xlabel="Discharge measurement number", ylabel="Capacity (Ah)")
+    ax_a.set_title("(a) Capacity history", fontsize=fontsize + 1, loc="left")
+    ax_a.legend(fontsize=fontsize - 1, frameon=False, loc="upper right", handlelength=1.5)
+    ax_b.set_xscale("symlog", linthresh=1)  # linear below 1 h, logarithmic above
+    ax_b.axhline(0, color="#999999", linewidth=0.8)
+    ax_b.set(xlabel="Rest before the discharge (hours)", ylabel="Capacity change (mAh)")
+    ax_b.set_title("(b) Capacity change after a rest", fontsize=fontsize + 1, loc="left")
+    for ax in (ax_a, ax_b):
+        ax.xaxis.label.set_size(fontsize)
+        ax.yaxis.label.set_size(fontsize)
+        ax.tick_params(labelsize=fontsize - 1)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+    _save(fig, path, dpi=300)
+
+
 def plot_forecasts(table, predictions, battery, path, models=None):
     """Actual capacity with each model's forecasts, one panel per origin."""
     preds = predictions[predictions["battery_id"] == battery]
@@ -96,11 +135,13 @@ def plot_forecasts(table, predictions, battery, path, models=None):
 
 def plot_rest_comparison(table, predictions, battery, path, model="ridge",
                          settings=("capacity_only", "future_rest_oracle"),
-                         scoring_horizon=(20, 50), long_rest_h=10, fontsize=11):
+                         scoring_horizon=(20, 50), long_rest_h=10, fontsize=11,
+                         figsize=None, title=True, dpi=200):
     """One model's forecasts with and without rest information, one panel per origin.
 
     Shades the scored horizons and marks measurements that follow a long rest,
     so the reader can see where knowing future rests changes the forecast.
+    figsize, title and dpi let the report draw it at print size.
     """
     colors = {"capacity_only": "#257de0", "past_rest": "#00b894",
               "future_rest_oracle": "#f47230"}
@@ -113,34 +154,38 @@ def plot_rest_comparison(table, predictions, battery, path, model="ridge",
     origins = sorted(preds["origin_cycle"].unique())
     after_long_rest = actual[actual["rest_time_upper_bound_h"] > long_rest_h]
 
-    fig, axes = plt.subplots(1, len(origins), figsize=(4.6 * len(origins), 4.2),
+    fig, axes = plt.subplots(1, len(origins), figsize=figsize or (4.6 * len(origins), 4.2),
                              sharey=True, constrained_layout=True, squeeze=False)
+    small = figsize is not None
     for ax, origin in zip(axes.flat, origins):
         lo, hi = origin + scoring_horizon[0], origin + scoring_horizon[1]
         ax.axvspan(lo, hi, color="#eeeeee", zorder=0,
                    label=f"Scored: {scoring_horizon[0]}–{scoring_horizon[1]} ahead")
         ax.plot(actual["discharge_cycle"], actual["capacity_ah"], color=ink,
-                linewidth=1.2, label="Measured capacity", zorder=2)
+                linewidth=0.9 if small else 1.2, label="Measured capacity", zorder=2)
         ax.scatter(after_long_rest["discharge_cycle"], after_long_rest["capacity_ah"],
-                   s=28, color=ink, marker="^", zorder=3,
+                   s=10 if small else 28, color=ink, marker="^", zorder=3,
                    label=f"After a rest > {long_rest_h} h")
         ax.axvline(origin, color=muted, linestyle=":", linewidth=1.2)
-        ax.text(origin - 1, 1.83, "forecast\nmade here", ha="right", va="top",
-                fontsize=fontsize - 2, color=muted)
+        if not small:
+            ax.text(origin - 1, 1.83, "forecast\nmade here", ha="right", va="top",
+                    fontsize=fontsize - 2, color=muted)
 
         for setting in settings:
             g = preds[(preds["origin_cycle"] == origin) & (preds["setting"] == setting)]
             scored = g[g["horizon"].between(*scoring_horizon)]
             rmse = 1000 * ((scored["predicted_capacity_ah"] - scored["actual_capacity_ah"]) ** 2).mean() ** 0.5
             ax.plot(g["target_cycle"], g["predicted_capacity_ah"], color=colors[setting],
-                    linestyle=styles[setting], linewidth=2, zorder=4,
+                    linestyle=styles[setting], linewidth=1.5 if small else 2, zorder=4,
                     label=f"Forecast: {_label(setting)}")
-            ax.text(0.98, 0.97 - 0.07 * settings.index(setting),
-                    f"{_label(setting)}: {rmse:.0f} mAh",
+            ax.text(0.98, 0.97 - (0.09 if small else 0.07) * settings.index(setting),
+                    f"{_label(setting).split(',')[0]}: {rmse:.0f} mAh" if small
+                    else f"{_label(setting)}: {rmse:.0f} mAh",
                     transform=ax.transAxes, ha="right", va="top",
-                    fontsize=fontsize - 2, color=ink)
+                    fontsize=fontsize - (1 if small else 2), color=ink)
 
-        ax.set_title(f"Forecast from measurement {origin}", fontsize=fontsize + 1, color=ink)
+        ax.set_title(f"From measurement {origin}" if small else f"Forecast from measurement {origin}",
+                     fontsize=fontsize + 1, color=ink)
         ax.set_xlabel("Discharge measurement number", fontsize=fontsize, color=ink)
         ax.set_xlim(0, actual["discharge_cycle"].max() + 2)
         ax.tick_params(labelsize=fontsize - 1, colors=muted)
@@ -151,11 +196,13 @@ def plot_rest_comparison(table, predictions, battery, path, model="ridge",
 
     axes.flat[0].set_ylabel("Capacity (Ah)", fontsize=fontsize, color=ink)
     handles, labels = axes.flat[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="outside lower center", ncol=len(labels),
-               frameon=False, fontsize=fontsize - 1)
-    fig.suptitle(f"{battery}: {_label(model)} forecasts with and without future rest times "
-                 "(error in mAh, top right)", fontsize=fontsize + 1, color=ink)
-    _save(fig, path)
+    fig.legend(handles, labels, loc="outside lower center", ncol=3 if small else len(labels),
+               frameon=False, fontsize=fontsize - 1, columnspacing=1.0 if small else 2.0,
+               handlelength=1.6 if small else 2.0)
+    if title:
+        fig.suptitle(f"{battery}: {_label(model)} forecasts with and without future rest times "
+                     "(error in mAh, top right)", fontsize=fontsize + 1, color=ink)
+    _save(fig, path, dpi=dpi)
 
 
 def _save(fig, path, dpi=200):
