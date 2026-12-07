@@ -1,5 +1,8 @@
 # Ridge and uncertainty: notes for the final report
 
+> **Planning notes, kept for the record.** Written before the boosted trees were tuned and
+> the end-of-life analysis was done; the final report (Dec 9) supersedes them.
+
 What to include in the ridge and uncertainty sections, collected from the analysis
 and three external reviews. Numbers come from the scripts named in brackets.
 

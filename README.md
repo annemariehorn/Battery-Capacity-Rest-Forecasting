@@ -87,14 +87,16 @@ python scripts/bootstrap_comparisons.py    # 6. 95% intervals: does rest informa
 python scripts/make_ridge_figure.py        # 7. ridge forecasts with/without future rest
 python scripts/make_trees_figure.py        # 7b. tree forecasts with/without future rest
 python scripts/make_tuning_figure.py       # 7c. tree tuning figure (needs step 4b's scores)
+python scripts/make_report_figures.py      # 7d. Figures 1-2 of the final report, at print size
 python scripts/ridge_robustness.py         # 8. robustness: other batteries, origins, horizons (~2 min)
 python scripts/rest_duration_sensitivity.py  # 9. assumed impedance-test length 0/15/32 min
 python -m pytest                           # tests
 ```
 
-With `make`, run `make all` to rebuild the data table, main forecasts, figures,
-post-rest analysis, and end-of-life results. Run `make checks` for the slower
-tuning and sensitivity analyses, and `make test` for the test suite.
+With `make`, run `make all` to rebuild the data table, main forecasts, figures
+(including the final report's), post-rest analysis, and end-of-life results.
+Run `make checks` for the slower tuning and sensitivity analyses, and `make test`
+for the test suite.
 
 ## Current results (ridge as of Nov 26; boosted trees as of Dec 3)
 
@@ -149,8 +151,9 @@ positive but shrink, and the intervals widen: the result is sensitive to how res
 The robustness checks below use the original rest estimates.
 
 Robustness (`scripts/ridge_robustness.py`): future rest also lowers ridge RMSE with each of
-B0005–B0007 as the test battery (8–19%), at 9 of 13 origins from 20 to 80 on B0018 (worse
-at one, origin 65), and for every horizon window (28–56%).
+B0005–B0007 as the test battery (8–19%), by more than 5% at 9 of 13 origins from 20 to 80
+on B0018 (worse by more than 5% only at origin 65; within 5% at origins 45, 70 and 80), and
+for every horizon window (28–56%).
 
 Ridge settings were chosen on B0005–B0007 only (`docs/decisions.md`). B0018 was scored
 first with raw rest hours and then with log rest hours; both are reported. Boosted-tree
@@ -159,10 +162,12 @@ was then scored once with them; the untuned first result is kept in the table fo
 
 ### Post-rest recovery and end-of-life forecasts
 
-On B0018, measured capacity increased immediately after 12 of 13 long rests.
-Across all 13 events, the median increase was 41.7 mAh, and capacity stayed
-above its last pre-rest reading for a median of four discharges. Using a
-stricter cutoff of more than 10 hours gave the same four-discharge median.
+After rests longer than 10 hours (the rule used in the final report), B0018's
+capacity rose every time (9 of 9; median increase 62.0 mAh) and stayed above its
+last pre-rest reading for a median of four discharges. The training batteries were
+similar (median increases 27–49 mAh, lasting about 4–5 discharges). Using each
+battery's longest 10% of rests instead gave 12 increases in 13 events on B0018
+(median 41.7 mAh) and the same four-discharge median.
 
 B0018 first fell below 1.5 Ah at discharge 70. Using measurements through
 discharge 60, capacity-only ridge predicted the crossing at discharge 83.
