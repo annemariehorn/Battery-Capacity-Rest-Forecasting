@@ -182,7 +182,8 @@ def plot_rest_comparison(table, predictions, battery, path, model="ridge",
                     f"{_label(setting).split(',')[0]}: {rmse:.0f} mAh" if small
                     else f"{_label(setting)}: {rmse:.0f} mAh",
                     transform=ax.transAxes, ha="right", va="top",
-                    fontsize=fontsize - (1 if small else 2), color=ink)
+                    fontsize=fontsize - (1 if small else 2), color=ink, zorder=6,
+                    bbox=dict(facecolor="white", edgecolor="none", pad=0.6) if small else None)
 
         ax.set_title(f"From measurement {origin}" if small else f"Forecast from measurement {origin}",
                      fontsize=fontsize + 1, color=ink)
