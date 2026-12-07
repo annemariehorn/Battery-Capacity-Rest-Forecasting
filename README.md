@@ -30,6 +30,13 @@ ahead by at least 10% for both ridge regression and boosted trees. The competing
 explanation: with only three training batteries, or because recent capacity already
 reflects past rests, the rest information adds nothing.
 
+**Answer (final report).** Using capacity history alone, ridge regression and boosted trees
+forecast held-out battery B0018 with less than half the error of trend baselines. Future
+rest cut ridge error by a further 15–28%, depending on how long the unrecorded impedance
+tests are assumed to take, but the cautious bootstrap interval includes zero, and tuned
+trees gained only 7.6%. The hypothesis is not supported as stated: rest information shows
+potential but unestablished predictive value, and it is not ready for practical use.
+
 ## How the forecasting works
 
 ```
@@ -44,7 +51,7 @@ measurements 1 ... 30 | 31 ........................ 80
   `capacity_only`, `past_rest` (rest times up to the origin) and
   `future_rest_oracle` (plus the actual future rest times).
 - The primary score is RMSE in mAh over horizons 20–50 (31 predictions per origin).
-- Measurements are never split randomly: neighbouring measurements are nearly identical,
+- Measurements are never split randomly: neighboring measurements are nearly identical,
   so a random split would leak the answer.
 
 ## Repository layout
@@ -60,10 +67,10 @@ src/battery_forecast/
   baselines.py          persistence, linear trend, exponential trend
   models.py             ridge regression and boosted trees (both tuned on B0005-B0007)
   uncertainty.py        paired block bootstraps for comparing settings
-  plotting.py           report figures
+  plotting.py           figures for exploration, the report and the slides
 scripts/                runnable steps (see below)
 tests/                  pytest checks, including no-leakage tests
-docs/                   proposal, feedback, decisions log, report drafts
+docs/                   proposal, feedback, decisions log, results notes, README figures
 notebooks/              scratch exploration (not part of the pipeline)
 outputs/                figures and results (generated, not committed)
 ```
@@ -82,11 +89,11 @@ pip install -r requirements.txt
 
 ```bash
 python scripts/build_table.py              # 1. per-discharge table  -> data/processed/
-python scripts/make_figures.py             # 2. Figures 1-2          -> outputs/figures/
+python scripts/make_figures.py             # 2. exploratory figures  -> outputs/figures/
 python scripts/run_baselines.py            # 3. baselines on B0018   -> outputs/results/
 python scripts/run_andrew_analysis.py      # 3b. post-rest recovery, trend windows, and end-of-life forecasts
 python scripts/tune_ridge.py               # 4. choose ridge settings on B0005-B0007 (slow, ~1-2 min)
-python scripts/tune_trees.py               # 4b. choose tree settings on B0005-B0007 (slow, ~15 min; resumable)
+python scripts/tune_trees.py               # 4b. choose tree settings on B0005-B0007 (slow, ~15-20 min; resumable)
 python scripts/run_models.py               # 5. ridge + boosted trees (both tuned) on B0018
 python scripts/run_models.py --all-holdouts  #   + robustness: hold out each battery
 python scripts/bootstrap_comparisons.py    # 6. 95% intervals: does rest information help?
@@ -138,7 +145,7 @@ Improvement for ridge with log rest hours, with two approximate 95% bootstrap se
 \*Keeps forecasts of the same measurement from overlapping origins together. It accounts for
 more of the dependence than the within-origin version and is wider here, but it is not
 guaranteed to be conservative. Its lower end moves between about −6% and +6% with block length
-(5–15). The comparison is favoured in about 97% of resamples, which is not the probability that
+(5–15). The comparison is favored in about 97% of resamples, which is not the probability that
 the improvement is real; its size is uncertain with one independent test battery.
 
 Improvement for tuned boosted trees, same intervals (block length 10):
@@ -186,8 +193,8 @@ battery's longest 10% of rests instead gave 12 increases in 13 events on B0018
 B0018 first fell below 1.5 Ah at discharge 70. Using measurements through
 discharge 60, capacity-only ridge predicted the crossing at discharge 83.
 Supplying the actual future rest times moved the prediction to discharge 69.
-The benefit varied by model and forecast origin. All three origins forecast
-the same crossing on one battery.
+The benefit varied by model and forecast origin, and with three origins and a
+single crossing on one battery these results are illustrative.
 
 See [Andrew’s results](docs/andrew-results.md) for the baseline comparison,
 recovery figure caption, full crossing table, and reproduction commands.
