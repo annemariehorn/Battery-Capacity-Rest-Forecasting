@@ -1,8 +1,8 @@
 PY ?= python
 
-.PHONY: all checks table figures baselines models bootstrap ridge-figure trees-figure report-figures tuning-figure tune tune-trees test clean andrew-analysis
+.PHONY: all checks table figures baselines models bootstrap ridge-figure trees-figure report-figures slide-figures tuning-figure tune tune-trees test clean andrew-analysis
 
-all: table figures baselines models bootstrap ridge-figure trees-figure report-figures andrew-analysis
+all: table figures baselines models bootstrap ridge-figure trees-figure report-figures slide-figures andrew-analysis
 
 table:
 	$(PY) scripts/build_table.py
@@ -29,8 +29,12 @@ trees-figure: models
 	$(PY) scripts/make_trees_figure.py
 
 # Figures 1 and 2 of the final report, at print size.
-report-figures: table
+report-figures: models
 	$(PY) scripts/make_report_figures.py
+
+# Figures for the final presentation, with text large enough to project.
+slide-figures: models
+	$(PY) scripts/make_slide_figures.py
 
 tuning-figure: tune-trees
 	$(PY) scripts/make_tuning_figure.py

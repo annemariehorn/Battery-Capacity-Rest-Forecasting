@@ -88,13 +88,14 @@ python scripts/make_ridge_figure.py        # 7. ridge forecasts with/without fut
 python scripts/make_trees_figure.py        # 7b. tree forecasts with/without future rest
 python scripts/make_tuning_figure.py       # 7c. tree tuning figure (needs step 4b's scores)
 python scripts/make_report_figures.py      # 7d. Figures 1-2 of the final report, at print size
+python scripts/make_slide_figures.py       # 7e. figures for the final presentation
 python scripts/ridge_robustness.py         # 8. robustness: other batteries, origins, horizons (~2 min)
 python scripts/rest_duration_sensitivity.py  # 9. assumed impedance-test length 0/15/32 min
 python -m pytest                           # tests
 ```
 
 With `make`, run `make all` to rebuild the data table, main forecasts, figures
-(including the final report's), post-rest analysis, and end-of-life results.
+(including the final report's and the slides'), post-rest analysis, and end-of-life results.
 Run `make checks` for the slower tuning and sensitivity analyses, and `make test`
 for the test suite.
 

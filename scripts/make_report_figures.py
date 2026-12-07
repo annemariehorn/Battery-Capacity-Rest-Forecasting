@@ -1,8 +1,8 @@
 """Final-report figures, drawn at the size they are printed (6.5 in wide) so text stays readable.
 
 Figure 1 combines the capacity history and the capacity change after rests;
-Figure 3 is the ridge forecast comparison. The larger versions used on slides come
-from make_figures.py and make_ridge_figure.py.
+Figure 2 is the ridge forecast comparison (saved as report_fig3_ridge.png, its number in
+an earlier draft). Slide versions of Figure 1 come from make_slide_figures.py.
 
 Usage:  python scripts/run_models.py          (creates the predictions first)
         python scripts/make_report_figures.py

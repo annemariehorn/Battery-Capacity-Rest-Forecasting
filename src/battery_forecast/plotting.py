@@ -74,40 +74,69 @@ def plot_rest_vs_capacity_change(table, path, fontsize=12):
 REPORT_COLORS = {"B0005": "#4C78A8", "B0006": "#72B7B2", "B0007": "#9D7BB8", "B0018": "#E4572E"}
 
 
+def _capacity_panel(ax, table, long_rest_h, fontsize, marker_size=12, line_width=1.1):
+    """Capacity of every battery, long rests marked with triangles, 1.5 Ah line."""
+    for battery in BATTERIES:
+        g = table[table["battery_id"] == battery]
+        ax.plot(g["discharge_cycle"], g["capacity_ah"], color=REPORT_COLORS.get(battery),
+                linewidth=line_width, label=battery + (" (test)" if battery == "B0018" else ""))
+        long = g[g["rest_time_upper_bound_h"] > long_rest_h]
+        ax.scatter(long["discharge_cycle"], long["capacity_ah"], marker="^", s=marker_size,
+                   color="#191919", zorder=3,
+                   label=f"After a rest > {long_rest_h} h" if battery == BATTERIES[-1] else None)
+    ax.axhline(EOL_THRESHOLD_AH, color="#666666", linestyle="--", linewidth=0.9)
+    ax.text(2, EOL_THRESHOLD_AH - 0.012, f"end of life: {EOL_THRESHOLD_AH} Ah", va="top",
+            fontsize=fontsize - 1, color="#666666")
+    ax.set(xlabel="Discharge measurement number", ylabel="Capacity (Ah)")
+    ax.legend(fontsize=fontsize - 1, frameon=False, loc="upper right", handlelength=1.5)
+
+
+def _rest_panel(ax, table, marker_size=7):
+    """Change in capacity against the rest before it, linear below 1 h, log above."""
+    for battery in BATTERIES:
+        g = table[table["battery_id"] == battery]
+        d = g.dropna(subset=["rest_time_upper_bound_h", "capacity_change_mah"])
+        ax.scatter(d["rest_time_upper_bound_h"], d["capacity_change_mah"], s=marker_size,
+                   alpha=0.7, color=REPORT_COLORS.get(battery), linewidths=0,
+                   label=battery + (" (test)" if battery == "B0018" else ""))
+    ax.set_xscale("symlog", linthresh=1)  # linear below 1 h, logarithmic above
+    ax.axhline(0, color="#999999", linewidth=0.8)
+    ax.set(xlabel="Rest before the discharge (hours)", ylabel="Capacity change (mAh)")
+
+
+def _tidy(ax, fontsize):
+    ax.xaxis.label.set_size(fontsize)
+    ax.yaxis.label.set_size(fontsize)
+    ax.tick_params(labelsize=fontsize - 1)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+
+
 def plot_data_overview(table, path, long_rest_h=10, fontsize=8):
     """Report Figure 1, drawn at print size (6.5 x 2.6 in): (a) capacity of every
     battery with long rests marked; (b) change in capacity against the rest before it."""
     fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(6.5, 2.6), constrained_layout=True,
                                      gridspec_kw={"width_ratios": [1.15, 1]})
-    for battery in BATTERIES:
-        g = table[table["battery_id"] == battery]
-        color = REPORT_COLORS.get(battery)
-        ax_a.plot(g["discharge_cycle"], g["capacity_ah"], color=color, linewidth=1.1,
-                  label=battery + (" (test)" if battery == "B0018" else ""))
-        long = g[g["rest_time_upper_bound_h"] > long_rest_h]
-        ax_a.scatter(long["discharge_cycle"], long["capacity_ah"], marker="^", s=12,
-                     color="#191919", zorder=3,
-                     label=f"After a rest > {long_rest_h} h" if battery == BATTERIES[-1] else None)
-        d = g.dropna(subset=["rest_time_upper_bound_h", "capacity_change_mah"])
-        ax_b.scatter(d["rest_time_upper_bound_h"], d["capacity_change_mah"], s=7,
-                     alpha=0.7, color=color, linewidths=0)
-    ax_a.axhline(EOL_THRESHOLD_AH, color="#666666", linestyle="--", linewidth=0.9)
-    ax_a.text(2, EOL_THRESHOLD_AH - 0.012, f"end of life: {EOL_THRESHOLD_AH} Ah", va="top",
-              fontsize=fontsize - 1, color="#666666")
-    ax_a.set(xlabel="Discharge measurement number", ylabel="Capacity (Ah)")
+    _capacity_panel(ax_a, table, long_rest_h, fontsize)
+    _rest_panel(ax_b, table)
     ax_a.set_title("(a) Capacity history", fontsize=fontsize + 1, loc="left")
-    ax_a.legend(fontsize=fontsize - 1, frameon=False, loc="upper right", handlelength=1.5)
-    ax_b.set_xscale("symlog", linthresh=1)  # linear below 1 h, logarithmic above
-    ax_b.axhline(0, color="#999999", linewidth=0.8)
-    ax_b.set(xlabel="Rest before the discharge (hours)", ylabel="Capacity change (mAh)")
     ax_b.set_title("(b) Capacity change after a rest", fontsize=fontsize + 1, loc="left")
     for ax in (ax_a, ax_b):
-        ax.xaxis.label.set_size(fontsize)
-        ax.yaxis.label.set_size(fontsize)
-        ax.tick_params(labelsize=fontsize - 1)
-        for side in ("top", "right"):
-            ax.spines[side].set_visible(False)
+        _tidy(ax, fontsize)
     _save(fig, path, dpi=300)
+
+
+def plot_data_panel(table, path, panel, figsize, long_rest_h=10, fontsize=15):
+    """One panel of report Figure 1 at slide size: panel "capacity" or "rest"."""
+    fig, ax = plt.subplots(figsize=figsize, constrained_layout=True)
+    if panel == "capacity":
+        _capacity_panel(ax, table, long_rest_h, fontsize, marker_size=45, line_width=2)
+    else:
+        _rest_panel(ax, table, marker_size=30)
+        ax.set_xticks([0, 1, 10, 100], ["0", "1", "10", "100"])
+        ax.legend(fontsize=fontsize - 1, frameon=False, loc="upper left", handletextpad=0.2)
+    _tidy(ax, fontsize)
+    _save(fig, path, dpi=200)
 
 
 def plot_forecasts(table, predictions, battery, path, models=None):
