@@ -1,8 +1,8 @@
 PY ?= python
 
-.PHONY: all checks table figures baselines models bootstrap ridge-figure trees-figure tuning-figure tune tune-trees test clean
+.PHONY: all checks table figures baselines models bootstrap ridge-figure trees-figure tuning-figure tune tune-trees test clean andrew-analysis
 
-all: table figures baselines models bootstrap ridge-figure trees-figure
+all: table figures baselines models bootstrap ridge-figure trees-figure andrew-analysis
 
 table:
 	$(PY) scripts/build_table.py
@@ -12,6 +12,9 @@ figures: table
 
 baselines: table
 	$(PY) scripts/run_baselines.py
+
+andrew-analysis: table
+	$(PY) scripts/run_andrew_analysis.py
 
 models: table
 	$(PY) scripts/run_models.py
