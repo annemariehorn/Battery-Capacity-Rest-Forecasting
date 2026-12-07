@@ -235,6 +235,46 @@ def plot_rest_comparison(table, predictions, battery, path, model="ridge",
     _save(fig, path, dpi=dpi)
 
 
+def plot_baselines_slide(table, predictions, battery, path, scoring_horizon=(20, 50),
+                         long_rest_h=10, fontsize=14, figsize=(15, 4.0)):
+    """Baseline forecasts in the same style as the rest comparison, sized for a slide."""
+    colors = {"persistence": "#8c8c8c", "linear_trend": "#9D7BB8",
+              "exponential_trend": "#2a9d8f"}
+    styles = {"persistence": ":", "linear_trend": "--", "exponential_trend": "-"}
+    ink, muted = "#191919", "#666666"
+    actual = table[table["battery_id"] == battery]
+    preds = predictions[predictions["battery_id"] == battery]
+    after_long_rest = actual[actual["rest_time_upper_bound_h"] > long_rest_h]
+    origins = sorted(preds["origin_cycle"].unique())
+    fig, axes = plt.subplots(1, len(origins), figsize=figsize, sharey=True,
+                             constrained_layout=True, squeeze=False)
+    for ax, origin in zip(axes.flat, origins):
+        ax.axvspan(origin + scoring_horizon[0], origin + scoring_horizon[1], color="#eeeeee",
+                   zorder=0, label=f"Scored: {scoring_horizon[0]}–{scoring_horizon[1]} ahead")
+        ax.plot(actual["discharge_cycle"], actual["capacity_ah"], color=ink, linewidth=0.9,
+                label="Measured capacity", zorder=2)
+        ax.scatter(after_long_rest["discharge_cycle"], after_long_rest["capacity_ah"], s=10,
+                   color=ink, marker="^", zorder=3, label=f"After a rest > {long_rest_h} h")
+        ax.axvline(origin, color=muted, linestyle=":", linewidth=1.2)
+        for model in colors:
+            g = preds[(preds["origin_cycle"] == origin) & (preds["model"] == model)]
+            ax.plot(g["target_cycle"], g["predicted_capacity_ah"], color=colors[model],
+                    linestyle=styles[model], linewidth=2, zorder=4, label=_label(model))
+        ax.set_title(f"From measurement {origin}", fontsize=fontsize + 1, color=ink)
+        ax.set_xlabel("Discharge measurement number", fontsize=fontsize, color=ink)
+        ax.set_xlim(0, actual["discharge_cycle"].max() + 2)
+        ax.tick_params(labelsize=fontsize - 1, colors=muted)
+        ax.grid(axis="y", color="#e5e5e5", linewidth=0.8)
+        ax.set_axisbelow(True)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+    axes.flat[0].set_ylabel("Capacity (Ah)", fontsize=fontsize, color=ink)
+    handles, labels = axes.flat[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside lower center", ncol=len(labels), frameon=False,
+               fontsize=fontsize - 1, columnspacing=1.2, handlelength=1.8)
+    _save(fig, path, dpi=200)
+
+
 def _save(fig, path, dpi=200):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
