@@ -14,6 +14,12 @@ New cells hold about 2.0 Ah.
 Capacity mostly declines, but after the cells sat unused for a while (a **rest**), capacity
 temporarily jumps back up. Most forecasting models ignore this.
 
+![Capacity history of the four cells and capacity change after rests](docs/figures/capacity-and-rest.png)
+
+*(a) Capacity of each cell; triangles mark measurements after a rest longer than 10 hours,
+and the dashed line is the 1.5 Ah end-of-life threshold. (b) Change in capacity against the
+rest before it (axis linear below 1 hour, logarithmic above). Figure 1 of the final report.*
+
 **Question.** When forecasting a battery's capacity 20–50 measurements ahead, does giving
 the model information about rest periods make the forecast more accurate on a battery the
 model has never seen?
@@ -99,7 +105,7 @@ With `make`, run `make all` to rebuild the data table, main forecasts, figures
 Run `make checks` for the slower tuning and sensitivity analyses, and `make test`
 for the test suite.
 
-## Current results (ridge as of Nov 26; boosted trees as of Dec 3)
+## Results (as in the final report)
 
 RMSE (mAh) on B0018, horizons 20–50, pooled over origins 30, 45 and 60.
 
@@ -112,6 +118,13 @@ RMSE (mAh) on B0018, horizons 20–50, pooled over origins 30, 45 and 60.
 | **Ridge, log rest hours (refinement)** | **34.7** | 33.5 | **25.1** |
 | Boosted trees, untuned (initial: depth 2, 300 trees, rate 0.05) | 44.4 | 43.7 | 31.6 |
 | **Boosted trees, tuned (depth 1, 200 trees, rate 0.1)** | **36.6** | 39.5 | **33.8** |
+
+![Ridge and boosted-tree forecasts for B0018 with and without future rest](docs/figures/forecasts-with-and-without-rest.png)
+
+*Ridge regression (top) and boosted-tree (bottom) forecasts for B0018 from measurements 30,
+45 and 60, using capacity history only (blue, dashed) or also the actual future rest times
+(orange). Gray bands: scored horizons; RMSE of each forecast at top right. Future rest helps
+ridge mainly from measurement 60 and the trees only from 45. Figure 2 of the final report.*
 
 Improvement for ridge with log rest hours, with two approximate 95% bootstrap sensitivity intervals
 (`scripts/bootstrap_comparisons.py`, block length 10):
