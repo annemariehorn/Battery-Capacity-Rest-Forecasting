@@ -34,7 +34,7 @@ measurements 1 ... 30 | 31 ........................ 80
 
 - Forecasts are made at origins 30, 45 and 60 on the **held-out battery B0018**, the only
   battery tested on its own schedule. Models train on B0005–B0007.
-- Every model is run in three **information settings**:
+- Ridge regression and boosted trees are each run in three **information settings**:
   `capacity_only`, `past_rest` (rest times up to the origin) and
   `future_rest_oracle` (plus the actual future rest times).
 - The primary score is RMSE in mAh over horizons 20–50 (31 predictions per origin).
@@ -78,6 +78,7 @@ pip install -r requirements.txt
 python scripts/build_table.py              # 1. per-discharge table  -> data/processed/
 python scripts/make_figures.py             # 2. Figures 1-2          -> outputs/figures/
 python scripts/run_baselines.py            # 3. baselines on B0018   -> outputs/results/
+python scripts/run_andrew_analysis.py      # 3b. post-rest recovery, trend windows, and end-of-life forecasts
 python scripts/tune_ridge.py               # 4. choose ridge settings on B0005-B0007 (slow, ~1-2 min)
 python scripts/tune_trees.py               # 4b. choose tree settings on B0005-B0007 (slow, ~15 min; resumable)
 python scripts/run_models.py               # 5. ridge + boosted trees (both tuned) on B0018
@@ -91,8 +92,9 @@ python scripts/rest_duration_sensitivity.py  # 9. assumed impedance-test length 
 python -m pytest                           # tests
 ```
 
-Or, with `make`: `make all` (steps 1–3 and 5–7), `make checks` (steps 4, 4b, 8 and 9; slower)
-and `make test`.
+With `make`, run `make all` to rebuild the data table, main forecasts, figures,
+post-rest analysis, and end-of-life results. Run `make checks` for the slower
+tuning and sensitivity analyses, and `make test` for the test suite.
 
 ## Current results (ridge as of Nov 26; boosted trees as of Dec 3)
 
@@ -154,6 +156,22 @@ Ridge settings were chosen on B0005–B0007 only (`docs/decisions.md`). B0018 wa
 first with raw rest hours and then with log rest hours; both are reported. Boosted-tree
 settings were chosen the same way (`scripts/tune_trees.py`, `docs/decisions.md`) and B0018
 was then scored once with them; the untuned first result is kept in the table for comparison.
+
+### Post-rest recovery and end-of-life forecasts
+
+On B0018, measured capacity increased immediately after 12 of 13 long rests.
+Across all 13 events, the median increase was 41.7 mAh, and capacity stayed
+above its last pre-rest reading for a median of four discharges. Using a
+stricter cutoff of more than 10 hours gave the same four-discharge median.
+
+B0018 first fell below 1.5 Ah at discharge 70. Using measurements through
+discharge 60, capacity-only ridge predicted the crossing at discharge 83.
+Supplying the actual future rest times moved the prediction to discharge 69.
+The benefit varied by model and forecast origin. All three origins forecast
+the same crossing on one battery.
+
+See [Andrew’s results](docs/andrew-results.md) for the baseline comparison,
+recovery figure caption, full crossing table, and reproduction commands.
 
 ## Key dates
 
