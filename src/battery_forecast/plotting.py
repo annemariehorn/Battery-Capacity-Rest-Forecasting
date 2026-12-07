@@ -235,6 +235,60 @@ def plot_rest_comparison(table, predictions, battery, path, model="ridge",
     _save(fig, path, dpi=dpi)
 
 
+def plot_models_comparison(table, predictions, battery, path, models=("ridge", "boosted_trees"),
+                           settings=("capacity_only", "future_rest_oracle"),
+                           scoring_horizon=(20, 50), long_rest_h=10, fontsize=8,
+                           figsize=(6.5, 4.0), dpi=300):
+    """Report figure: one row per model, one column per origin, forecasts with and without
+    future rest; RMSE (mAh) over the scored horizons at top right of each panel."""
+    colors = {"capacity_only": "#257de0", "future_rest_oracle": "#f47230"}
+    styles = {"capacity_only": "--", "future_rest_oracle": "-"}
+    ink, muted = "#191919", "#666666"
+    actual = table[table["battery_id"] == battery]
+    after_long_rest = actual[actual["rest_time_upper_bound_h"] > long_rest_h]
+    origins = sorted(predictions["origin_cycle"].unique())
+    fig, axes = plt.subplots(len(models), len(origins), figsize=figsize, sharex=True, sharey=True,
+                             constrained_layout=True, squeeze=False)
+    for r, model in enumerate(models):
+        preds = predictions[(predictions["battery_id"] == battery) & (predictions["model"] == model)]
+        for c, origin in enumerate(origins):
+            ax = axes[r, c]
+            ax.axvspan(origin + scoring_horizon[0], origin + scoring_horizon[1], color="#eeeeee",
+                       zorder=0, label=f"Scored: {scoring_horizon[0]}–{scoring_horizon[1]} ahead")
+            ax.plot(actual["discharge_cycle"], actual["capacity_ah"], color=ink, linewidth=0.8,
+                    label="Measured capacity", zorder=2)
+            ax.scatter(after_long_rest["discharge_cycle"], after_long_rest["capacity_ah"], s=8,
+                       color=ink, marker="^", zorder=3, label=f"After a rest > {long_rest_h} h")
+            ax.axvline(origin, color=muted, linestyle=":", linewidth=1)
+            for i, setting in enumerate(settings):
+                g = preds[(preds["origin_cycle"] == origin) & (preds["setting"] == setting)]
+                scored = g[g["horizon"].between(*scoring_horizon)]
+                rmse = 1000 * ((scored["predicted_capacity_ah"]
+                                - scored["actual_capacity_ah"]) ** 2).mean() ** 0.5
+                ax.plot(g["target_cycle"], g["predicted_capacity_ah"], color=colors[setting],
+                        linestyle=styles[setting], linewidth=1.3, zorder=4,
+                        label=f"Forecast: {_label(setting)}")
+                ax.text(0.98, 0.97 - 0.11 * i, f"{_label(setting).split(',')[0]}: {rmse:.0f} mAh",
+                        transform=ax.transAxes, ha="right", va="top", fontsize=fontsize - 1,
+                        color=ink, zorder=6, bbox=dict(facecolor="white", edgecolor="none", pad=0.5))
+            if r == 0:
+                ax.set_title(f"From measurement {origin}", fontsize=fontsize + 1, color=ink)
+            if r == len(models) - 1:
+                ax.set_xlabel("Discharge measurement number", fontsize=fontsize, color=ink)
+            if c == 0:
+                ax.set_ylabel(f"{_label(model)}\nCapacity (Ah)", fontsize=fontsize, color=ink)
+            ax.set_xlim(0, actual["discharge_cycle"].max() + 2)
+            ax.tick_params(labelsize=fontsize - 1, colors=muted)
+            ax.grid(axis="y", color="#e5e5e5", linewidth=0.8)
+            ax.set_axisbelow(True)
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside lower center", ncol=3, frameon=False,
+               fontsize=fontsize - 1, columnspacing=1.0, handlelength=1.6)
+    _save(fig, path, dpi=dpi)
+
+
 def plot_baselines_slide(table, predictions, battery, path, scoring_horizon=(20, 50),
                          long_rest_h=10, fontsize=14, figsize=(15, 4.0)):
     """Baseline forecasts in the same style as the rest comparison, sized for a slide."""
